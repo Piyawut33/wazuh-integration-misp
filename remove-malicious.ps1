@@ -20,14 +20,14 @@ if ($IOCtype -eq 'ip' -or $IOCtype -eq 'ip-src' -or $IOCtype -eq 'ip-dst') {
         $existingRule = Get-NetFirewallRule -DisplayName "Wazuh Active Response - $ip" -ErrorAction SilentlyContinue
             if ($command -eq 'add' -AND $ip -ne '127.0.0.1' -And $ip -ne '0.0.0.0' -And $ip -ne $hostip -AND -not $existingRule) {
                 New-NetFirewallRule -DisplayName "Wazuh Active Response - $ip" -Direction Outbound -LocalPort Any -Protocol Any -Action Block -RemoteAddress $ip
-                echo "$ip added to blocklist via Windows Firewall" | ConvertTo-Json -Compress | Out-File -width 2000 C:\"Program Files (x86)\"\\ossec-agent\\active-response\\active-responses.log -Append
+                echo "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - $ip added to blocklist via Windows Firewall" | Out-File -FilePath "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Append -Encoding ascii
             } elseif ($command -eq 'delete' -AND $ip -ne '127.0.0.1' -And $ip -ne '0.0.0.0' -And $ip -ne $hostip -AND $existingRule) {
                 Remove-NetFirewallRule -DisplayName "Wazuh Active Response - $ip"
-                echo "$ip removed from blocklist via Windows Firewall" | ConvertTo-Json -Compress | Out-File -width 2000 C:\"Program Files (x86)\"\\ossec-agent\\active-response\\active-responses.log -Append
+                echo "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - $ip removed from blocklist via Windows Firewall" | Out-File -FilePath "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Append -Encoding ascii
             }
         }
      else {
-        echo "Failed to resolve domain $IOCvalue" | ConvertTo-Json -Compress | Out-File -width 2000 C:\"Program Files (x86)\"\\ossec-agent\\active-response\\active-responses.log -Append -Encoding ascii
+        echo "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - Failed to resolve domain $IOCvalue" | Out-File -FilePath "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Append -Encoding ascii
     }
 
 } elseif ($IOCtype -eq 'domain') {
@@ -37,20 +37,20 @@ if ($IOCtype -eq 'ip' -or $IOCtype -eq 'ip-src' -or $IOCtype -eq 'ip-dst') {
 
     if (-not (Select-String -Path $hostsPath -Pattern "^127\.0\.0\.1`t$IOCvalue$" -Quiet)) {
         Add-Content -Path $hostsPath -Value $hostEntry
-        echo "$IOCvalue added to hosts file with 127.0.0.1" | ConvertTo-Json -Compress | Out-File -width 2000 C:\"Program Files (x86)\"\\ossec-agent\\active-response\\active-responses.log -Append
+        echo "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - $IOCvalue added to hosts file with 127.0.0.1" | Out-File -FilePath "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Append -Encoding ascii
     }
 } elseif ($IOCtype -eq 'md5' -or $IOCtype -eq 'sha1' -or $IOCtype -eq 'sha256') {
     # Handle hash types (md5, sha1, sha256)
     # Extract path from IOCdescription if it contains hash type
     $pathPattern = "[C-Z]:.*?(?=\sFileCreate)"
     $pathMatches = [regex]::Matches($IOCdescription, $pathPattern) | Select-Object -First 1
-    $resolvedPath = if ($pathMatches) { $pathMatches.Value } else { "Path not found in description" }
+    $pathmalicious = if ($pathMatches) { $pathMatches.Value } else { "Path not found in description" }
 
-    # Delete the file at resolvedPath
-    if (Test-Path $resolvedPath) {
-        Remove-Item -Path $resolvedPath -Force
-        echo "File $resolvedPath deleted" | ConvertTo-Json -Compress | Out-File -width 2000 C:\"Program Files (x86)\"\\ossec-agent\\active-response\\active-responses.log -Append
+    # Delete the file at Path
+    if (Test-Path $pathmalicious) {
+        Remove-Item -Path $pathmalicious -Force
+        echo "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - File $pathmalicious deleted" | Out-File -FilePath "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Append -Encoding ascii
     } else {
-        echo "File $resolvedPath not found" | ConvertTo-Json -Compress | Out-File -width 2000 C:\"Program Files (x86)\"\\ossec-agent\\active-response\\active-responses.log -Append
+        echo "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - File $pathmalicious not found" | Out-File -FilePath "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Append -Encoding ascii
     }
 }
